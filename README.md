@@ -1,0 +1,35 @@
+# boatrace_agent
+
+ボートレース予測（`predictor`）の出力を検証し、根拠付きの解説を生成するエージェント。
+詳細な設計は `document/boatrace_agent_design.md` を参照してください。
+
+## セットアップ（Docker Compose）
+
+```bash
+cp .env.example .env
+docker compose build
+```
+
+## 実行例
+
+```bash
+# dry-run（DBに書き込まずに実行）
+docker compose run --rm agent analyze --prediction-id pred_001 --dry-run
+
+# 本番実行（DB保存）
+docker compose run --rm agent analyze --prediction-id pred_001
+
+# 未処理の予測をまとめて処理
+docker compose run --rm agent process-pending --limit 10
+
+# テスト実行
+docker compose run --rm --entrypoint python agent -m pytest
+```
+
+## マイグレーション
+
+`agent` は自サービス所有のテーブル（`race_analyses`）のみを Alembic で管理します。
+
+```bash
+docker compose run --rm --entrypoint alembic agent upgrade head
+```

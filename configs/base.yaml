@@ -1,0 +1,19 @@
+version:
+  rule_version: "rule_v1"
+  output_schema_version: "v1"
+  prompt_version: "selection_v1"
+
+prediction:
+  expected_combinations: 120
+  probability_sum_tolerance: 1.0e-6
+  top_k: 5
+
+worker:
+  lease_seconds: 120
+  default_limit: 10
+
+llm:
+  enabled: false
+  model: null
+  timeout_seconds: 15
+  prompt_path: "prompts/selection_v1.md"
