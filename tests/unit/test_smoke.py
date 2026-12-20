@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -5,6 +6,7 @@ from typer.testing import CliRunner
 from boatrace_agent.cli import app
 from boatrace_agent.config import load_yaml_config
 from boatrace_agent.schemas import PredictionInput, RaceAnalysisOutput
+from tests.fixtures.synthetic import valid_prediction
 
 
 def test_load_base_config() -> None:
@@ -55,8 +57,13 @@ def test_schemas_smoke() -> None:
     assert out.status == "ready"
 
 
-def test_cli_analyze_dry_run() -> None:
+def test_cli_analyze_dry_run(tmp_path) -> None:
+    fixture = tmp_path / "pred_001.json"
+    fixture.write_text(json.dumps(valid_prediction()), encoding="utf-8")
     runner = CliRunner()
-    result = runner.invoke(app, ["analyze", "--prediction-id", "pred_001", "--dry-run"])
+    result = runner.invoke(
+        app,
+        ["analyze", "--prediction-id", "pred_001", "--dry-run", "--input", str(fixture)],
+    )
     assert result.exit_code == 0
     assert "pred_001" in result.stdout

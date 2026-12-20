@@ -1,4 +1,9 @@
-from boatrace_agent.schemas.inputs import EvidenceItem, PredictionInput, TrifectaCandidate
+from boatrace_agent.schemas.inputs import (
+    EvidenceItem,
+    PredictionInput,
+    PredictionSetInput,
+    TrifectaCandidate,
+)
 from boatrace_agent.schemas.outputs import AnalysisPayload, ObservationItem, RaceAnalysisOutput
 
 __all__ = [
@@ -6,6 +11,7 @@ __all__ = [
     "EvidenceItem",
     "ObservationItem",
     "PredictionInput",
+    "PredictionSetInput",
     "RaceAnalysisOutput",
     "TrifectaCandidate",
 ]
