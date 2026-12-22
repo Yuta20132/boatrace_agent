@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import typer
 
@@ -11,19 +12,25 @@ app = typer.Typer(help="Boatrace prediction explanation agent CLI.")
 def analyze(
     prediction_id: str = typer.Option(..., "--prediction-id", help="Target prediction ID."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to the database."),
+    input_path: Path | None = typer.Option(
+        None,
+        "--input",
+        help="Fixture or JSON file with the full 120-combination prediction input.",
+        exists=True,
+        dir_okay=False,
+        readable=True,
+    ),
 ) -> None:
     """Analyze a single prediction and generate a verified explanation."""
-    result = run_analyze(prediction_id=prediction_id, dry_run=dry_run)
-    typer.echo(
-        json.dumps(
-            {
-                "prediction_id": result.prediction_id,
-                "dry_run": result.dry_run,
-                "status": result.status,
-            },
-            ensure_ascii=False,
-        )
-    )
+    if not dry_run:
+        raise typer.BadParameter("this slice only supports --dry-run; database writes are out of scope")
+    if input_path is None:
+        raise typer.BadParameter("dry-run requires --input with a full prediction fixture")
+
+    result = run_analyze(prediction_id=prediction_id, dry_run=True, input_path=input_path)
+    if result.output is None:
+        raise typer.Exit(code=1)
+    typer.echo(json.dumps(result.output.model_dump(mode="json"), ensure_ascii=False))
 
 
 @app.command("process-pending")

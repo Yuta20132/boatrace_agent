@@ -13,8 +13,8 @@ docker compose build
 ## 実行例
 
 ```bash
-# dry-run（DBに書き込まずに実行）
-docker compose run --rm agent analyze --prediction-id pred_001 --dry-run
+# dry-run（DBに書き込まず、フィクスチャ入力から検証済みJSONを返す）
+docker compose run --rm agent analyze --prediction-id pred_001 --dry-run --input /path/to/prediction.json
 
 # 本番実行（DB保存）
 docker compose run --rm agent analyze --prediction-id pred_001
