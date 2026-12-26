@@ -20,6 +20,7 @@ def _get_url() -> str:
 
 def run_migrations_offline() -> None:
     context.configure(
+        version_table="agent_alembic_version",
         url=_get_url(),
         target_metadata=target_metadata,
         literal_binds=True,
@@ -38,7 +39,11 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            version_table="agent_alembic_version",
+            connection=connection,
+            target_metadata=target_metadata,
+        )
         with context.begin_transaction():
             context.run_migrations()
 

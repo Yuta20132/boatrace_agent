@@ -3,7 +3,7 @@ from pathlib import Path
 
 import typer
 
-from boatrace_agent.jobs.analyze import run_analyze, run_process_pending
+from boatrace_agent.jobs.analyze import run_analyze
 
 app = typer.Typer(help="Boatrace prediction explanation agent CLI.")
 
@@ -23,7 +23,9 @@ def analyze(
 ) -> None:
     """Analyze a single prediction and generate a verified explanation."""
     if not dry_run:
-        raise typer.BadParameter("this slice only supports --dry-run; database writes are out of scope")
+        raise typer.BadParameter(
+            "this slice only supports --dry-run; database writes are out of scope"
+        )
     if input_path is None:
         raise typer.BadParameter("dry-run requires --input with a full prediction fixture")
 
@@ -35,21 +37,25 @@ def analyze(
 
 @app.command("process-pending")
 def process_pending(
-    limit: int = typer.Option(10, "--limit", min=1, help="Maximum number of predictions to process."),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to the database."),
-) -> None:
-    """Process pending predictions up to the specified limit."""
-    results = run_process_pending(limit=limit, dry_run=dry_run)
-    typer.echo(
-        json.dumps(
-            {
-                "processed": len(results),
-                "limit": limit,
-                "dry_run": dry_run,
-            },
-            ensure_ascii=False,
-        )
-    )
+    limit: int = typer.Option(10, "--limit", min=1, max=100),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    replay: bool = typer.Option(False, "--replay", help="Only archive replay without publication"),
+):
+    """Generate and persist outstanding MySQL predictions."""
+    from boatrace_agent.jobs.worker import connect, process
+
+    results = process(connect(), limit, replay=replay, dry_run=dry_run)
+    typer.echo(json.dumps({"processed": len(results), "dry_run": dry_run, "results": results}))
+    if any(r["status"] == "failed" for r in results):
+        raise typer.Exit(1)
+
+
+@app.command()
+def serve():
+    """Continuously process published live predictions."""
+    from boatrace_agent.jobs.worker import serve as run
+
+    run()
 
 
 @app.command("read-prediction")

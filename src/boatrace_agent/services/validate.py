@@ -4,6 +4,7 @@ import re
 
 from boatrace_agent.schemas.inputs import EvidenceItem, TrifectaCandidate
 from boatrace_agent.schemas.outputs import AnalysisPayload, RaceAnalysisOutput
+from boatrace_agent.services.context import context_observations
 from boatrace_agent.services.evidence import POST_CUTOFF_METRICS, exhibition_times
 from boatrace_agent.services.ranking import top_tied_candidates
 from boatrace_agent.services.render import (
@@ -65,7 +66,9 @@ def validate_explanation(
             )
     for word in POST_CUTOFF_WORDS:
         if word in joined:
-            raise ExplanationValidationError("post-cutoff facts must not appear in explanation text")
+            raise ExplanationValidationError(
+                "post-cutoff facts must not appear in explanation text"
+            )
 
     for item in excluded_post_cutoff:
         if _post_cutoff_value_leaked(item.value, joined):
@@ -89,6 +92,9 @@ def validate_explanation(
     evidence_by_id = {item.evidence_id: item for item in accepted_evidence}
     times = exhibition_times(accepted_evidence)
 
+    context = context_observations(accepted_evidence, ranked[0].combination)
+    if context and payload.observations[-len(context) :] != context:
+        raise ExplanationValidationError("unverified context")
     for observation in payload.observations:
         if not observation.evidence_ids:
             raise ExplanationValidationError("observations must cite evidence IDs")
@@ -104,6 +110,8 @@ def validate_explanation(
         if mentioned_boats and not mentioned_boats.issubset(cited_boats):
             raise ExplanationValidationError("observation boat numbers do not match cited evidence")
 
+        if observation in context:
+            continue
         cited_seconds = {format_seconds(item.value) for item in cited}
         mentioned_seconds = set(SECONDS_RE.findall(observation.text))
         extra_seconds = mentioned_seconds - cited_seconds
@@ -142,4 +150,6 @@ def validate_explanation(
         if format_seconds(fastest) not in ranking_obs[0].text:
             raise ExplanationValidationError("fastest exhibition time does not match evidence")
         if len(fastest_boats) > 1 and "同率" not in ranking_obs[0].text:
-            raise ExplanationValidationError("tied fastest exhibition times must be reported as ties")
+            raise ExplanationValidationError(
+                "tied fastest exhibition times must be reported as ties"
+            )
