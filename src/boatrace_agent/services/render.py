@@ -125,7 +125,9 @@ def render_limitations(limitation_codes: list[str], exhibition_count: int) -> li
         if code == "missing_exhibition_times":
             continue
         if code.startswith("missing_"):
-            texts.append(f"{code.removeprefix('missing_')}は基準時刻までに確認できませんでした。")
+            notice = "一部の特徴量に欠損があります。内側・外側の比較対象がない場合も含みます。"
+            if notice not in texts:
+                texts.append(notice)
     return texts
 
 

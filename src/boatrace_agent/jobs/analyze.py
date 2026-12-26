@@ -11,11 +11,12 @@ from pydantic import ValidationError
 from boatrace_agent.config import load_yaml_config
 from boatrace_agent.schemas.inputs import PredictionSetInput
 from boatrace_agent.schemas.outputs import RaceAnalysisOutput
+from boatrace_agent.services.context import context_observations
 from boatrace_agent.services.evidence import check_evidence
 from boatrace_agent.services.ranking import rank_combinations
 from boatrace_agent.services.render import render_payload
 from boatrace_agent.services.selection import select_fixed_rules
-from boatrace_agent.services.validate import ExplanationValidationError, validate_explanation
+from boatrace_agent.services.validate import validate_explanation
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,9 @@ def explain_prediction(
         error_code=None,
     )
     try:
+        payload_model.observations.extend(
+            context_observations(evidence_result.accepted, ranked[0].combination)
+        )
         validated = RaceAnalysisOutput.model_validate(output.model_dump())
         validate_explanation(
             validated,
@@ -98,7 +102,7 @@ def explain_prediction(
             accepted_evidence=evidence_result.accepted,
             excluded_post_cutoff=evidence_result.excluded_post_cutoff,
         )
-    except (ValidationError, ExplanationValidationError):
+    except (ValueError, KeyError, TypeError):
         return _failed(prediction.prediction_id, "validation_failed")
     return validated
 
@@ -123,8 +127,3 @@ def run_analyze(
         status=output.status,
         output=output,
     )
-
-
-def run_process_pending(limit: int = 10, dry_run: bool = False) -> list[AnalyzeResult]:
-    _ = (limit, dry_run)
-    return []
