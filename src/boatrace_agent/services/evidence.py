@@ -9,8 +9,21 @@ from boatrace_agent.schemas.inputs import EvidenceItem
 EXHIBITION_TIME_METRIC = "exhibition_time_sec"
 EXHIBITION_TIME_UNIT = "s"
 
-ALLOWED_METRICS: dict[str, str] = {
-    EXHIBITION_TIME_METRIC: EXHIBITION_TIME_UNIT,
+# Predictor paper.publish emits these pre-race observations per boat.
+# Only exhibition times are rendered. Validate the other inputs without citing them.
+ALLOWED_METRICS: dict[str, tuple[str, str | None]] = {
+    "rank_number": ("entry_programs", None),
+    "national_win_rate": ("entry_programs", None),
+    "motor_top_2_percent": ("entry_programs", "%"),
+    "boat_top_2_percent": ("entry_programs", "%"),
+    "average_st": ("entry_programs", "s"),
+    EXHIBITION_TIME_METRIC: ("entry_previews", EXHIBITION_TIME_UNIT),
+    "exhibition_course": ("entry_previews", None),
+    "exhibition_st": ("entry_previews", "s"),
+    "wind_direction_number": ("race_weather", None),
+    "wind_speed_mps": ("race_weather", "m/s"),
+    "wave_height_cm": ("race_weather", "cm"),
+    "water_temperature_c": ("race_weather", "°C"),
 }
 
 POST_CUTOFF_METRICS = frozenset(
@@ -69,7 +82,7 @@ def check_evidence(
     accepted: list[EvidenceItem] = []
     excluded: list[EvidenceItem] = []
     seen_ids: set[str] = set()
-    seen_exhibition_boats: set[int] = set()
+    seen_metrics: set[tuple[int, str]] = set()
 
     for item in evidence:
         if not item.evidence_id or item.evidence_id in seen_ids:
@@ -90,20 +103,16 @@ def check_evidence(
             excluded.append(item)
             continue
 
-        expected_unit = ALLOWED_METRICS.get(item.metric)
-        if expected_unit is None:
+        key = (item.entry_number, item.metric)
+        if key in seen_metrics or ALLOWED_METRICS.get(item.metric) != (
+            item.source_table,
+            item.unit,
+        ):
             return EvidenceCheckResult([], [], True, "invalid_evidence")
-        if item.unit != expected_unit:
+        seen_metrics.add(key)
+        numeric = _numeric_value(item.value)
+        if numeric is None or (item.metric == EXHIBITION_TIME_METRIC and numeric <= 0):
             return EvidenceCheckResult([], [], True, "invalid_evidence")
-
-        if item.metric == EXHIBITION_TIME_METRIC:
-            numeric = _numeric_value(item.value)
-            if numeric is None or numeric <= 0:
-                return EvidenceCheckResult([], [], True, "invalid_evidence")
-            if item.entry_number in seen_exhibition_boats:
-                return EvidenceCheckResult([], [], True, "invalid_evidence")
-            seen_exhibition_boats.add(item.entry_number)
-
         accepted.append(item)
 
     return EvidenceCheckResult(accepted, excluded, False, None)
