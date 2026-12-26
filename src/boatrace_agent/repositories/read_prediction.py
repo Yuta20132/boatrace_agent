@@ -2,18 +2,16 @@
 
 import json
 from datetime import UTC, datetime
-from itertools import permutations
-from math import isclose
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from boatrace_agent.schemas.inputs import EvidenceItem, PredictionInput, TrifectaCandidate
+from boatrace_agent.schemas.inputs import EvidenceItem, PredictionSetInput, TrifectaCandidate
 
 
 def read_prediction(
     session: Session, prediction_id: str, *, replay: bool = False
-) -> PredictionInput | None:
+) -> PredictionSetInput | None:
     params = {
         "pid": prediction_id,
         "mode": "replay" if replay else "live",
@@ -42,12 +40,6 @@ def read_prediction(
             params,
         )
     ]
-    if (
-        len(combos) != 120
-        or {c.combination for c in combos} != set(permutations(range(1, 7), 3))
-        or not isclose(sum(c.probability for c in combos), 1, abs_tol=1e-6)
-    ):
-        raise ValueError("Invalid trifecta distribution")
     evidence = []
     ids = set(json.loads(parent["fetch_ids"]))
     for row in session.execute(
@@ -68,11 +60,11 @@ def read_prediction(
             available_at_utc=when, fetch_id=str(item["fetch_id"]), value=json.loads(item["value"])
         )
         evidence.append(EvidenceItem(**item))
-    return PredictionInput(
+    return PredictionSetInput(
         prediction_id=prediction_id,
         race_id=str(parent["race_id"]),
         prediction_at_utc=cutoff,
-        top=combos,
+        combinations=combos,
         evidence=evidence,
         missing=json.loads(parent["missing"]),
     )

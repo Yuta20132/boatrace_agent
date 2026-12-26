@@ -29,7 +29,7 @@ def test_replay_is_explicit_and_rejects_late_evidence():
             "insert into trifecta_predictions values('p',?,?,?,?)",
             [(*c, 1 / 120) for c in itertools.permutations(range(1, 7), 3)],
         )
-        assert len(read_prediction(db, "p", replay=True).top) == 120
+        assert len(read_prediction(db, "p", replay=True).combinations) == 120
         sql("update prediction_sets set mode='live',published_at_utc='2025-01-01'")
         sql(
             "insert into prediction_evidence values('p','1','rank_number',1,'2',NULL,'entry_programs',1,'2025-01-01')"

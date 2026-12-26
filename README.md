@@ -42,4 +42,4 @@ docker compose run --rm --entrypoint alembic agent upgrade head
 docker compose -f compose.reader.yaml run --rm -T reader read-prediction --prediction-id "$ID"
 ```
 
-通常は公開済みliveのみ。末尾に --replay を付けると検証用の非公開replayだけを読む。120通りと予測時点までに利用可能な根拠を PredictionInput としてJSON出力する。
+通常は公開済みliveのみ。末尾に --replay を付けると検証用の非公開replayだけを読む。120通りと予測時点までに利用可能な根拠を PredictionSetInput としてJSON出力する。出力ファイルは analyze --dry-run --input で使用できる。
