@@ -33,3 +33,13 @@ docker compose run --rm --entrypoint python agent -m pytest
 ```bash
 docker compose run --rm --entrypoint alembic agent upgrade head
 ```
+
+## ミニPCで予測を参照する
+
+予測3表にSELECT権限だけを持つユーザーの DATABASE_URL を .env.reader に設定する。既存の共有MySQLを参照し、ローカルMySQLや解説ジョブは起動しない。
+
+```sh
+docker compose -f compose.reader.yaml run --rm -T reader read-prediction --prediction-id "$ID"
+```
+
+通常は公開済みliveのみ。末尾に --replay を付けると検証用の非公開replayだけを読む。120通りと予測時点までに利用可能な根拠を PredictionInput としてJSON出力する。

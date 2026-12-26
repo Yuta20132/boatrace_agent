@@ -1,0 +1,10 @@
+services:
+  reader:
+    build: .
+    env_file: [.env.reader]
+    networks: [shared]
+    command: ["read-prediction", "--help"]
+networks:
+  shared:
+    external: true
+    name: ${DOCKER_NETWORK:-yutaxxx_default}

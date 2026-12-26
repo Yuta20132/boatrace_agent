@@ -52,5 +52,24 @@ def process_pending(
     )
 
 
+@app.command("read-prediction")
+def read_prediction_command(
+    prediction_id: str = typer.Option(..., "--prediction-id"),
+    replay: bool = typer.Option(False, "--replay", help="Read archived predictions only."),
+) -> None:
+    """Print verified prediction inputs without executing an analysis."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from boatrace_agent.config import get_settings
+    from boatrace_agent.repositories.read_prediction import read_prediction
+
+    with Session(create_engine(get_settings().database_url)) as session:
+        data = read_prediction(session, prediction_id, replay=replay)
+        if data is None:
+            raise typer.BadParameter("Prediction not available in selected mode")
+        typer.echo(data.model_dump_json())
+
+
 if __name__ == "__main__":
     app()
